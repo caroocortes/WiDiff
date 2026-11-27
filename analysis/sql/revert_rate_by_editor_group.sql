@@ -99,3 +99,8 @@ select user_type, count(*) as total, count(*) filter(where is_reverted = 1) as r
 from value_change v join revision r on r.revision_id = v.revision_id
 where action = 'DELETE'
 group by user_type;
+
+select user_type, count(*) as total, count(*) filter(where is_reverted = 1) as reverted
+from rank_change v join revision r on r.revision_id = v.revision_id
+where label = 'soft_insertion' or (new_value->>0 = 'preferred' and (old_value->>0 = 'normal' or old_value->>0 = 'deprecated'))
+group by user_type;

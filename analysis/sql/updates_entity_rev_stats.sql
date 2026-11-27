@@ -6,9 +6,9 @@ from updates_entity ue join value_change vc on
 	ue.value_id = vc.value_id;
 
 create table updates_entity_rev_stats as
-select label, 
+select label, rb,
 		count(*) as total_counts,
 		count(*) FILTER(where is_reverted = 1) as reverted,
 		count(*) FILTER(where is_reverted = 0 and reversion = 0) as non_reverted
 from updates_entity_rev
-group by label;
+group by label, rb;

@@ -11,9 +11,6 @@ DATA_DIR = 'data'
 RESULTS_DIR = 'results'
 FIGURES_DIR = f'{RESULTS_DIR}/figures'
 
-# Reconstructed Paul Tol "muted" colorblind-safe qualitative palette
-# (https://sronpersonalpages.nl/~pault/) - contains the 2 colors the user
-# remembered (teal #44AA99, rose #CC6677) plus the rest of that palette.
 TOL_MUTED = {
     'indigo': '#332288',
     'cyan': '#88CCEE',
@@ -30,8 +27,6 @@ TOL_MUTED = {
 COLOR_NON_REVERTED = TOL_MUTED['teal']
 COLOR_REVERTED = TOL_MUTED['rose']
 
-# Additional accent colors the user already uses elsewhere, reused here for
-# the rule-based vs. ml-based split.
 COLOR_RULE_BASED = '#6699CC'
 COLOR_ML_BASED = '#664400'
 
@@ -53,8 +48,6 @@ DISPLAY_LABELS = {
 
 
 def read_csv_robust(path):
-    # Some exported CSVs have a stray trailing comma on a row (extra empty
-    # field), which trips up the C parser. Strip trailing commas per-line.
     with open(path) as f:
         lines = [line.rstrip('\n').rstrip(',') for line in f]
     return pd.read_csv(StringIO('\n'.join(lines)))
@@ -376,7 +369,7 @@ def plot_change_type_per_datatype(df, out_path):
         for label, color in label_color.items()
     ]
     legend_elements += [
-        Patch(facecolor='white', edgecolor='black', label='rule-based (r-b)'),
+        # Patch(facecolor='white', edgecolor='black', label='rule-based (r-b)'),
         Patch(facecolor='white', edgecolor='black', hatch='///', label='ml-based'),
     ]
     fig.legend(handles=legend_elements, ncol=4, loc='outside lower center',frameon=False, fontsize=11, handlelength=1.5, bbox_to_anchor=(0.5, -0.08))

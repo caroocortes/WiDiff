@@ -5,6 +5,7 @@ from updates_text ut join value_change vc on
 	ut.property_id = vc.property_id and
 	ut.value_id = vc.value_id;
 
+create table updates_text_rev_stats as
 select 
 	trim(unnest(regexp_split_to_array(label, ','))) AS individual_label,
 	count(*) as count_updates,

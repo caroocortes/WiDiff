@@ -5,7 +5,7 @@ from sklearn.utils.class_weight import compute_sample_weight
 from xgboost import XGBClassifier
 from sklearn.multioutput import MultiOutputClassifier
 from sklearn.preprocessing import MultiLabelBinarizer, StandardScaler, LabelBinarizer
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, StratifiedGroupKFold
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 from iterstrat.ml_stratifiers import MultilabelStratifiedKFold
 from IPython.display import display
@@ -43,6 +43,19 @@ class MLClassifier():
         self.prob_threshold = self.config.get('prob_threshold', 0.5)
 
         self.runtimes = dict()
+
+    def build_entity_groups(self, df):
+        """
+            One group id per mirror pair. Both rows of a pair share revision_id,
+            property_id and value_id, and have the same unordered {old, new} values.
+            Rows without a partner (e.g. value updates) get a group of their own.
+        """
+        keys = [
+            (r.revision_id, r.property_id, r.value_id,
+            frozenset([str(r.old_value), str(r.new_value)]))
+            for r in df.itertuples()
+        ]
+        return pd.factorize(pd.Series(keys))[0]
 
     # ------------------------------------------------------------------------
     # Methods to train models
@@ -126,7 +139,7 @@ class MLClassifier():
             }
             
             # This already does cross-validation internally
-            grid_search = GridSearchCV(RandomForestClassifier(self.random_state), param_grid=param_grid, cv=cv, verbose=2, n_jobs=-1)
+            grid_search = GridSearchCV(RandomForestClassifier(random_state=self.random_state), param_grid=param_grid, cv=cv, verbose=2, n_jobs=-1)
 
         elif classifier == 'Gradient_Boosting':
             param_grid = {
@@ -216,16 +229,17 @@ class MLClassifier():
         
         return model, None
 
-    def perform_kfold_training(self, df, X, y_binary, datatype, label_binarizer, feature_cols, df_index, classifier):
+    def perform_kfold_training(self, df, X, y_binary, datatype, label_binarizer, feature_cols, df_index, classifier, groups=None):
         print(f'Performing k-fold training for {datatype}, {classifier}', flush=True)
-        
+
         if datatype == 'text':
             cv = MultilabelStratifiedKFold(n_splits=self.fold_splits, shuffle=True, random_state=self.random_state)
             split = cv.split(X, y_binary)
-        else: # entity is not multi label
-            y_labels_1d = y_binary.argmax(axis=1)  # collapse one-hot back to a single class label per row, for stratification only
-            cv = StratifiedKFold(n_splits=self.fold_splits, shuffle=True, random_state=self.random_state)
-            split = cv.split(X, y_labels_1d)
+        else:  # entity is not multi label
+            y_labels_1d = y_binary.argmax(axis=1)
+            # keep mirror pairs in the same fold so no test row has its flipped copy in train
+            cv = StratifiedGroupKFold(n_splits=self.fold_splits, shuffle=True, random_state=self.random_state)
+            split = cv.split(X, y_labels_1d, groups=groups)
 
         results_folds = []
         # aggregate all test and predictions across all folds, given that each instance appears only once in the test set
@@ -250,11 +264,12 @@ class MLClassifier():
             if datatype != 'text':
                 y_train_1d = y_train.argmax(axis=1)
                 sample_weight_train = compute_sample_weight('balanced', y_train_1d)
-                gs_cv_obj = StratifiedKFold(n_splits=3, shuffle=True, random_state=self.random_state)
-                gs_cv = list(gs_cv_obj.split(X_train_scaled, y_train_1d))   # materialize with 1D labels
+                gs_cv_obj = StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=self.random_state)
+                gs_cv = list(gs_cv_obj.split(X_train_scaled, y_train_1d, groups=groups[train_index]))
+                assert not (set(groups[train_index]) & set(groups[test_index])), 'group leaked across train/test'
             else:
                 gs_cv_obj = MultilabelStratifiedKFold(n_splits=3, shuffle=True, random_state=self.random_state)
-                gs_cv = list(gs_cv_obj.split(X_train_scaled, y_train))       # materialize with one-hot y
+                gs_cv = list(gs_cv_obj.split(X_train_scaled, y_train))
 
             best_params = self.perform_grid_search(
                 classifier, datatype,
@@ -452,9 +467,17 @@ class MLClassifier():
                 label_binarizer = LabelBinarizer()
                 y_binary = label_binarizer.fit_transform(df['label'])
 
-            results_folds_rf, micro_averages_rf = self.perform_kfold_training(df, X, y_binary, datatype, label_binarizer, feature_cols, df.index.values, classifier='Random_Forest')
-            results_folds_gb, micro_averages_gb = self.perform_kfold_training(df, X, y_binary, datatype, label_binarizer, feature_cols, df.index.values, classifier='Gradient_Boosting')
-            results_folds_xg, micro_averages_xg = self.perform_kfold_training(df, X, y_binary, datatype, label_binarizer, feature_cols, df.index.values, classifier='XGBoost')
+            groups = self.build_entity_groups(df) if datatype == 'entity' else None
+
+            # sanity check: no group may be split across folds later, and pairs must be complete
+            if groups is not None:
+                sizes = pd.Series(groups).value_counts()
+                print(f'Entity groups: {len(sizes)} (pairs: {(sizes == 2).sum()}, singletons: {(sizes == 1).sum()})', flush=True)
+
+
+            results_folds_rf, micro_averages_rf = self.perform_kfold_training(df, X, y_binary, datatype, label_binarizer, feature_cols, df.index.values, classifier='Random_Forest', groups=groups)
+            results_folds_gb, micro_averages_gb = self.perform_kfold_training(df, X, y_binary, datatype, label_binarizer, feature_cols, df.index.values, classifier='Gradient_Boosting', groups=groups)
+            results_folds_xg, micro_averages_xg = self.perform_kfold_training(df, X, y_binary, datatype, label_binarizer, feature_cols, df.index.values, classifier='XGBoost', groups=groups)
 
             classifiers_rf[datatype] = {
                 'results_folds': results_folds_rf,
