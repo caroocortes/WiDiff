@@ -7,13 +7,11 @@ This README presents steps to reproduce change type classfication and is structu
   - [ML model training](#ml-model-training): describes how to re-train models if needed and provides links to trained models.
   - [LLM baseline](#llm-baseline): describes how to run the LLM baseline
   - [Classification of remaining changes (Text and Entity)](#classification-of-remaining-changes-text-and-entity): describes how to classify remaining changes (those that weren't classified by rule-based classifiers).
-- [Analysis](#descriptive-analysis): instructions on how to re-run the analysis.
+- [Analysis](#descriptive-analysis): instructions on how to re-run the analysis and replicate plots.
 - [Downloading extra data](#downloading-extra-data): explaines how to download extra data (e.g., transitive closures).
 - [Transitive Closure Cache Creation](#transitive-closure-cache-creation): instructions on how to create the transitive closure cache from the .csv files obtained in [Downloading extra data](#downloading-extra-data).
 
 **NOTE:** For change extraction, please read the main README *wikidata-edit-history/README.md*.
-
-**To reproduce the comparison of RDF and Relational DB storage go to *wikidata-edit-history/rdf_benchmarking/README.md*.**
 
 # Change Classification Framework and Change Type taxonomy
 
@@ -58,7 +56,7 @@ A statement is logically invalidated without being removed, either by setting it
 - {end time: July 2023} was added to <X, official name, Twitter>[↗](https://www.wikidata.org/w/index.php?title=Q918&diff=prev&oldid=1942019219) to mark the renaming of the social network.
 
 ### Value Update
-A property value is replaced with a semantically different value, altering the statement's meaning. For time, quantity, and globecoordinate values, we also consider sign changes (e.g., -1 -> +1(https://www.wikidata.org/w/index.php?title=Q801294&diff=prev&oldid=110422583)) as value updates, since switching the sign alters the meaning of the value. 
+A property value is replaced with a semantically different value, altering the statement's meaning. For time, quantity, and globecoordinate values, we also consider sign changes (e.g., -1 -> +1[↗](https://www.wikidata.org/w/index.php?title=Q801294&diff=prev&oldid=110422583)) as value updates, since switching the sign alters the meaning of the value. 
 **Examples:**
 - *Entity:* Agnosticism (Q288928) -> Islam (Q432)[↗](https://www.wikidata.org/w/index.php?title=334871&diff=prev&oldid=1035395644)
 - *Text:* "a country in North America" -> "a country in Central America"[↗](https://www.wikidata.org/w/index.php?title=242&diff=prev&oldid=3747808)
