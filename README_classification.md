@@ -1,4 +1,4 @@
-# WiDiff - Change Classification
+# Change Classification
 
 This README presents steps to reproduce change type classfication and is structured as follows:
 - [Change classification](#change-classification): 
@@ -130,7 +130,7 @@ We provide an example for the *classifier_setup.yml* in *classifier_setup.exampl
 ```
 3. Run the update of labels and descriptions for entity. 
 
-**NOTE:** We provide a dump of the table entity_stats_all (download *entity_stats_all.tar* from [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.22205544) and restore the dump onto the database). However, this table is automatically generated in the script from the entity_stats, entity_stats_sa, entity_stats_ao and entity_stats_less tables. If you performed a **new extraction with a new dump**, you can just run the script and the update will be performed with all entities' labels and descriptions. If using the provided data (from the dump of June 2025) and the filtered dataset (no _less, _sa, or _ao partitions), download *entity_stats_all.tar* and upload it to the database with the name *entity_stats_all*.
+**NOTE:** We provide a dump of the table entity_stats_all (download *entity_stats_all.tar* from [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.24584105) and restore the dump onto the database). However, this table is automatically generated in the script from the entity_stats, entity_stats_sa, entity_stats_ao and entity_stats_less tables. If you performed a **new extraction with a new dump**, you can just run the script and the update will be performed with all entities' labels and descriptions. If using the provided data (from the dump of June 2025) and the filtered dataset (no _less, _sa, or _ao partitions), download *entity_stats_all.tar* and upload it to the database with the name *entity_stats_all*.
 
 To run the labels and descriptions updates run `python3 -m extract_remaining_changes` with the following parameters in the *classifier_setup.yml*
 
@@ -168,8 +168,8 @@ update_entity_labels_descriptions: true    <--------
 
 **NOTE:** The previous steps separate changes containing non-latin characters into their own table (with suffix _latin).
 
-1. Download Transitive closure cache from [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.22205544) and store it in *auxiliary_data/s*. If not, create a new one following the steps in [Downloading extra data](#downloading-extra-data) and [Transitive Closure Cache Creation](#transitive-closure-cache-creation)
-2. Download the trained ML classifiers from [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.22205544) and put both *training_info* and *features* folder under *classifiers/ml/*.
+1. Download Transitive closure cache from [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.24584105) and store it in *auxiliary_data/s*. If not, create a new one following the steps in [Downloading extra data](#downloading-extra-data) and [Transitive Closure Cache Creation](#transitive-closure-cache-creation)
+2. Download the trained ML classifiers from [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.24584105) and put both *training_info* and *features* folder under *classifiers/ml/*.
 3. Set the following parameters in *wikidata-edit-history/classifier_setup.yml*:
 ````
   config:
@@ -179,7 +179,7 @@ update_entity_labels_descriptions: true    <--------
     train: false          <-----
     classify: true        <-----
     evaluate: false       <-----
-    table_suffix: ''      <----- change for the corresponding table suffix (See Database schema and change extraction filters)
+    table_suffix: ''      <----- change for the corresponding table suffix (See Database schema and change extraction filters in main README)
   update_entity_labels_descriptions: false  <-----
 ````
 
@@ -197,7 +197,7 @@ this command classifies entity changes using rule-based first, and then classifi
 
 ## ML model training
 
-The trained ML models and features can be found in [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.22205544).
+The trained ML models and features can be found in [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.24584105).
 
 The training dataset can be found at [Wikidata Labeled Changes (Manually and Rule-Based)](https://doi.org/10.5281/zenodo.22657989).
 
@@ -291,7 +291,7 @@ in the background and set the corresponding *base_url* (note the {port} in the p
 # Analysis
 All analysis *.sql* scripts can be found in *wikidata-edit-history/analysis/sql*.
 
-- To replicate plots, download *data_for_plots.zip* from [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.22205544) and put the *data/* folder under *wikidata-edit-history/analysis/scripts*. Then run the script `python3 plots.py`, which generates plots in *wikidata-edit-history/analysis/scripts/results*
+- To replicate plots, download *data_for_plots.zip* from [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.24584105) and put the *data/* folder under *wikidata-edit-history/analysis/scripts*. Then run the script `python3 plots.py`, which generates plots in *wikidata-edit-history/analysis/scripts/results*
 - All *.sql* queries ran for same data type UPDATEs analysis section can be found at *wikidata-edit-history/analysis/sql/using_change_types.sql*
 
 ---
@@ -309,7 +309,7 @@ All files needed for this step are in the folder `/wdtk` of this repository.
 
 We use the [Wikidata Toolkit](https://github.com/Wikidata-Toolkit/Wikidata-Toolkit) to extract additional data from a Wikidata JSON dump.
 
-We provide the extracted data in [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.22205544). To extract new data, follow the steps below.
+We provide the extracted data in [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.24584105). To extract new data, follow the steps below.
 
 Three extraction classes are provided:
 
@@ -403,7 +403,7 @@ bash extract_extra_data.bash
 ---
 
 # Transitive Closure Cache Creation
-**NOTE:** We provide the transitive closure cache in *transitive_closures.zip* from [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.22205544).
+**NOTE:** We provide the transitive closure cache in *transitive_closures.zip* from [Wikidata Change Classification: ML models, features, transitive closures (October 2025), and data for plots](https://doi.org/10.5281/zenodo.24584105).
 
 The transitive closure cache is required for rule-based change classification. It loads the transitive closure CSV files produced by `ExtractTransitiveClosure.java` into memory and serializes them as a pickle file for fast access during feature computation.
 
