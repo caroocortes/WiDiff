@@ -16,19 +16,15 @@ def batch_insert(conn, batch, set_up, table_suffix=''):
 
     change_extraction_filters = set_up.get('change_extraction_filters', {})
     if table_suffix == '_ao':
-        re_interpretation = set_up.get('re_interpretation', False) and change_extraction_filters.get('astronomical_objects_filter', {}).get('extract', False)
         extract_datatype_metadata_changes = change_extraction_filters.get('astronomical_objects_filter', {}).get('datatype_metadata_extraction', False) and change_extraction_filters.get('astronomical_objects_filter', {}).get('extract', False)
 
     if table_suffix == '_sa':
-        re_interpretation = set_up.get('re_interpretation', False) and change_extraction_filters.get('scholarly_articles_filter', {}).get('extract', False)
         extract_datatype_metadata_changes = change_extraction_filters.get('scholarly_articles_filter', {}).get('datatype_metadata_extraction', False) and change_extraction_filters.get('scholarly_articles_filter', {}).get('extract', False)
 
     if table_suffix == '_less':
-        re_interpretation = set_up.get('re_interpretation', False) and change_extraction_filters.get('less_filter', {}).get('extract', False)
         extract_datatype_metadata_changes = change_extraction_filters.get('less_filter', {}).get('datatype_metadata_extraction', False) and change_extraction_filters.get('less_filter', {}).get('extract', False)
 
     if table_suffix == '':
-        re_interpretation = set_up.get('re_interpretation', False)
         extract_datatype_metadata_changes = change_extraction_filters.get('rest', {}).get('datatype_metadata_extraction', False)
 
     try:
@@ -49,13 +45,6 @@ def batch_insert(conn, batch, set_up, table_suffix=''):
         
         if extract_datatype_metadata_changes and len(batch['datatype_metadata_change']) > 0:
             insert_rows_copy(conn, f'datatype_metadata_change{table_suffix}', batch['datatype_metadata_change'], DATATYPE_METADATA_CHANGE_COLS, DATATYPE_METADATA_CHANGE_PK)
-        
-        if re_interpretation:
-            if len(batch['updates_entity']) > 0:
-                insert_rows_copy(conn, f'updates_entity{table_suffix}', batch['updates_entity'], ENTITY_UPDATES_COLS, ENTITY_UPDATES_PK)
-        
-            if len(batch['updates_text']) > 0:
-                insert_rows_copy(conn, f'updates_text{table_suffix}', batch['updates_text'], TEXT_UPDATES_COLS, TEXT_UPDATES_PK)
         
         if len(batch['entity_stats']) > 0:
             insert_rows_copy(conn, f'entity_stats{table_suffix}', batch['entity_stats'], ENTITY_STATS_COLS, ENTITY_STATS_PK)
@@ -94,8 +83,6 @@ def db_writer(set_up, num_workers, results_queue):
         'qualifier_change',
         'reference_change',
         'datatype_metadata_change',
-        'updates_entity',
-        'updates_text',
         'entity_stats'
     ]
 

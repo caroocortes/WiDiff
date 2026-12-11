@@ -70,7 +70,7 @@ def claim_files(available_files, num_files_to_claim):
     lock_file = Path(LOCK_FILE_PATH)
     lock_file.touch(exist_ok=True)
     
-    with open(lock_file, 'r') as lock:
+    with open(lock_file, 'r+') as lock:
         try:
             print(f"[PID {pid}] Acquiring lock...")
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX)

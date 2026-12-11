@@ -11,20 +11,11 @@ logs/*
 !logs/parser_log_files.csv
 !logs/metrics.ipynb
 setup.yml
-classifier_setup.yml
-classifiers/rule/rule_based_samples/*
-classifiers/ml/features/*
-classifiers/ml/training_info/*
-classifiers/ml/training_dataset/*
-classifiers/ml/training_dataset/gs_entity_old.csv
 analysis/scripts/data/*
 logs_new/*
 logs/*
 slurm_wrapper.slurm
-/auxiliary_data/transitive_closures/*
 config/db_config_mine.json
-config/aux_db_config.json
-classifiers/test_rb_classification.py
 rdf_benchmarking/query_benchmarking/*
 rdf_benchmarking/export_scripts/*
 rdf_benchmarking/postgresql/*
@@ -35,10 +26,7 @@ rdf_benchmarking/config/qlever_db_config.json
 !rdf_benchmarking/qlever/qlever_index.sh
 !rdf_benchmarking/qlever/qlever_index.slurm
 !rdf_benchmarking/qlever/qleverdb.sh
-wdtk/ExtractInstanceOfSubclassOf.java
-wdtk/ExtractLabelsProperties.java
 scalability_tests/*
 setup.yml
 
-classifiers/llm/qwen_server.sh
 config/db_config.json

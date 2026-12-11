@@ -10,7 +10,6 @@ CREATE TABLE IF NOT EXISTS datatype_metadata_change{suffix} (
     action action_enum,
     target TEXT,
     timestamp TIMESTAMP WITH TIME ZONE,
-    label TEXT,
     entity_id INT,
     PRIMARY KEY (revision_id, property_id, value_id, change_target),
     FOREIGN KEY (revision_id) REFERENCES revision{suffix}(revision_id)

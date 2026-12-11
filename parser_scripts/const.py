@@ -17,9 +17,6 @@ ENTITY_LABEL_ALIAS_PATH = f'auxiliary_data/labels_aliases.csv'
 SUBCLASS_OF_PATH = f'auxiliary_data/p279_entity_types.csv'
 INSTANCE_OF_PATH = f'auxiliary_data/p31_entity_types.csv'
 
-TRANSITIVE_CLOSURE_PICKLE_FILE_PATH = 'auxiliary_data/transitive_closures/transitive_closure_cache.pkl'
-TRANSITIVE_CLOSURE_STATS_PICKLE_FILE_PATH = 'auxiliary_data/transitive_closures/transitive_closure_stats.pkl'
-
 DATA_PATH = 'auxiliary_data'
 
 # --------------------------------------------------------------------------------------------------------------
@@ -58,23 +55,12 @@ DELETE_QUALIFIER_VALUE = "DELETE"
 DELETE_REFERENCE_VALUE = "DELETE"
 CREATE_REFERENCE_VALUE = "CREATE"
 
-# --------------------------------------------------------------------------------------------------------------
-# CSV PATHS FOR TRANSITIVE CLOSURES
-# --------------------------------------------------------------------------------------------------------------
-CSV_PATHS = {
-    'subclass_transitive': 'auxiliary_data/transitive_closures/subclass_of_transitive.csv',
-    'part_of_transitive': 'auxiliary_data/transitive_closures/part_of_transitive.csv',
-    'has_part_transitive': 'auxiliary_data/transitive_closures/has_parts_transitive.csv',
-    'located_in_transitive': 'auxiliary_data/transitive_closures/located_in_transitive.csv',
-}
-
 # ------------------------------------------------------------------------------------------------------------------------------
 # Label and description aren't considered "properties" with their own P-id's so we create our own
 # ------------------------------------------------------------------------------------------------------------------------------
 LABEL_PROP_ID = -1
 DESCRIPTION_PROP_ID = -2
 REVISION_THRESHOLD = 10
-RV_KEYWORDS = ['revert', 'rv', 'undid', 'restore', 'rvv', 'vandal', 'undo']
 
 # ------------------------------------------------------------------------------------------------------------------------------
 # Queue size for file processing
@@ -87,8 +73,6 @@ BATCH_SIZE = 5000
 # ------------------------------------------------------------------------------------------------------------------------------
 NO_VALUE = 'novalue'
 SOME_VALUE = 'somevalue'
-
-STOP_WORDS = {'a', 'about', 'above', 'after', 'again', 'against', 'ain', 'all', 'am', 'an', 'and', 'any', 'are', 'aren', "aren't", 'as', 'at', 'be', 'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'by', 'can', 'couldn', "couldn't", 'd', 'did', 'didn', "didn't", 'do', 'does', 'doesn', "doesn't", 'doing', 'don', "don't", 'down', 'during', 'each', 'few', 'for', 'from', 'further', 'had', 'hadn', "hadn't", 'has', 'hasn', "hasn't", 'have', 'haven', "haven't", 'having', 'he', "he'd", "he'll", "he's", 'her', 'here', 'hers', 'herself', 'him', 'himself', 'his', 'how', 'i', "i'd", "i'll", "i'm", "i've", 'if', 'in', 'into', 'is', 'isn', "isn't", 'it', "it'd", "it'll", "it's", 'its', 'itself', 'just', 'll', 'm', 'ma', 'me', 'mightn', "mightn't", 'more', 'most', 'mustn', "mustn't", 'my', 'myself', 'needn', "needn't", 'no', 'nor', 'not', 'now', 'o', 'of', 'off', 'on', 'once', 'only', 'or', 'other', 'our', 'ours', 'ourselves', 'out', 'over', 'own', 're', 's', 'same', 'shan', "shan't", 'she', "she'd", "she'll", "she's", 'should', "should've", 'shouldn', "shouldn't", 'so', 'some', 'such', 't', 'than', 'that', "that'll", 'the', 'their', 'theirs', 'them', 'themselves', 'then', 'there', 'these', 'they', "they'd", "they'll", "they're", "they've", 'this', 'those', 'through', 'to', 'too', 'under', 'until', 'up', 've', 'very', 'was', 'wasn', "wasn't", 'we', "we'd", "we'll", "we're", "we've", 'were', 'weren', "weren't", 'what', 'when', 'where', 'which', 'while', 'who', 'whom', 'why', 'will', 'with', 'won', "won't", 'wouldn', "wouldn't", 'y', 'you',"you'd", "you'll", "you're", "you've", 'your', 'yours', 'yourself', 'yourselves'}
 
 # ------------------------------------------------------------------------------------------------------------------------------
 # Wikidata's XML namespace
@@ -114,71 +98,27 @@ REVISION_PK = ['revision_id']
 
 VALUE_CHANGE_COLS = ['revision_id', 'property_id', 'value_id', 'old_value', 
                      'new_value', 'old_datatype', 'new_datatype', 
-                     'action', 'timestamp', 'label', 'branch', 'entity_id', 
-                     'is_reverted', 'reversion', 'reversion_timestamp', 'revision_id_reversion']
+                     'action', 'timestamp', 'entity_id']
 VALUE_CHANGE_PK = ['revision_id', 'property_id', 'value_id']
 
 RANK_CHANGE_COLS = ['revision_id', 'property_id', 'value_id', 'old_value', 
-                     'new_value',  'action', 'timestamp', 'label', 'entity_id', 
-                     'is_reverted', 'reversion', 'reversion_timestamp', 'revision_id_reversion']
+                     'new_value',  'action', 'timestamp', 'entity_id']
 RANK_CHANGE_PK = ['revision_id', 'property_id', 'value_id']
 
 QUALIFIER_CHANGE_COLS = ['revision_id', 'property_id', 'value_id', 'qual_property_id', 
                          'value_hash', 'old_value', 'new_value', 'old_datatype', 'new_datatype',
-                         'action', 'timestamp', 'entity_id', 'label']
+                         'action', 'timestamp', 'entity_id']
 QUALIFIER_CHANGE_PK = ['revision_id', 'property_id', 'value_id', 'qual_property_id', 'value_hash']
 
 REFERENCE_CHANGE_COLS = ['revision_id', 'property_id', 'value_id', 'ref_property_id', 'ref_hash', 'value_hash', 
                          'old_value', 'new_value', 'old_datatype', 'new_datatype', 
-                         'action', 'timestamp', 'entity_id', 'label']
+                         'action', 'timestamp', 'entity_id']
 REFERENCE_CHANGE_PK = ['revision_id', 'property_id', 'value_id', 'ref_property_id', 'value_hash', 'ref_hash']
 
 DATATYPE_METADATA_CHANGE_COLS = ['revision_id', 'property_id', 'value_id', 'old_value', 'new_value', 'old_datatype', 
                                  'new_datatype', 'change_target', 'action', 
                                  'timestamp', 'entity_id']
 DATATYPE_METADATA_CHANGE_PK = ['revision_id', 'property_id', 'value_id', 'change_target']
-
-# ------------------------------------------------------------------------------------------------------------------------------
-# FEATURE COLUMNS
-# ------------------------------------------------------------------------------------------------------------------------------
-
-BASE_KEY_TYPES = {
-    'revision_id': 'BIGINT',
-    'property_id': 'INT',
-    'value_id': 'TEXT'
-}
-
-ENTITY_UPDATES_PK = [
-    'revision_id',
-    'property_id',
-    'value_id',
-]
-
-TEXT_UPDATES_PK = [
-    'revision_id',
-    'property_id',
-    'value_id',
-]
-
-ENTITY_UPDATES_COLS = [
-    'revision_id',
-    'property_id',
-    'value_id',
-    'old_value',
-    'new_value',
-    'old_value_label',
-    'new_value_label',
-    'old_value_description',
-    'new_value_description'
-]
-
-TEXT_UPDATES_COLS = [
-    'revision_id',
-    'property_id',
-    'value_id',
-    'old_value',
-    'new_value'
-]
 
 # ------------------------------------------------------------------------------------------------------------------------------
 # STATS COLUMNS
@@ -218,11 +158,6 @@ ENTITY_STATS_COLS = [
     'num_anonymous_edits',
     'num_human_edits',
     
-    'num_reverted_edits',
-    'num_reversions',
-    'num_reverted_edits_create',
-    'num_reverted_edits_delete',
-    'num_reverted_edits_update',
 
     'file_id',
 
@@ -231,12 +166,6 @@ ENTITY_STATS_COLS = [
 
     'total_revision_diff_time_sec',
     'num_revisions_timed',
-    'total_rev_edit_time_sec',
-
-    'total_feature_creation_sec',
-    'num_feature_creations_timed',
-
-    'total_rule_based_classification_sec'
 ]
 
 ENTITY_STATS_PK = ['entity_id']

@@ -25,13 +25,7 @@ CREATE TABLE IF NOT EXISTS value_change{suffix} (
     new_datatype datatype_enum,
     action action_enum,
     timestamp TIMESTAMP WITH TIME ZONE,
-    label TEXT,
-    branch TEXT,
     entity_id INT,
-    is_reverted INT,
-    reversion INT,
-    reversion_timestamp TIMESTAMP WITH TIME ZONE DEFAULT NULL,
-    revision_id_reversion BIGINT DEFAULT NULL,
     PRIMARY KEY (revision_id, property_id, value_id)
 );
 
@@ -43,12 +37,7 @@ CREATE TABLE IF NOT EXISTS rank_change{suffix} (
     new_value JSONB,
     action action_enum,
     timestamp TIMESTAMP WITH TIME ZONE,
-    label TEXT,
     entity_id INT,
-    is_reverted INT,
-    reversion INT,
-    reversion_timestamp TIMESTAMP WITH TIME ZONE DEFAULT NULL,
-    revision_id_reversion BIGINT DEFAULT NULL,
     PRIMARY KEY (revision_id, property_id, value_id)
 );
 
@@ -64,7 +53,6 @@ CREATE TABLE IF NOT EXISTS qualifier_change{suffix} (
     new_datatype datatype_enum,
     action action_enum, -- Will only be CREATE/DELETE, never UPDATE
     timestamp TIMESTAMP WITH TIME ZONE,
-    label TEXT,
     entity_id INT,
     PRIMARY KEY (revision_id, property_id, value_id, qual_property_id, value_hash)
     -- NOTE: revision_id, property_id, value_id does not necessarily exist in value_change since a revision could involve only reference/qualifier changes
@@ -83,7 +71,6 @@ CREATE TABLE IF NOT EXISTS reference_change{suffix} (
     new_datatype datatype_enum,
     action action_enum, -- Will only be CREATE/DELETE, never UPDATE
     timestamp TIMESTAMP WITH TIME ZONE,
-    label TEXT,
     entity_id INT,
     PRIMARY KEY (revision_id, property_id, value_id, ref_hash, ref_property_id, value_hash)
     -- NOTE: revision_id, property_id, value_id does not necessarily exist in value_change since a revision could involve only reference/qualifier changes
@@ -128,11 +115,6 @@ CREATE TABLE IF NOT EXISTS entity_stats{suffix} (
     num_anonymous_edits INT,
     num_human_edits INT,
 
-    num_reverted_edits INT,
-    num_reversions INT,
-    num_reverted_edits_create INT,
-    num_reverted_edits_delete INT,
-    num_reverted_edits_update INT,
 
     file_id INT,
 
@@ -140,12 +122,5 @@ CREATE TABLE IF NOT EXISTS entity_stats{suffix} (
     total_process_time_sec FLOAT,
 
     total_revision_diff_time_sec FLOAT,
-    num_revisions_timed INT,
-
-    total_rev_edit_time_sec FLOAT,
-
-    total_feature_creation_sec FLOAT,
-    num_feature_creations_timed INT,
-
-    total_rule_based_classification_sec FLOAT
+    num_revisions_timed INT
 );

@@ -21,6 +21,3 @@ change_extraction_filters:
   scholarly_articles_filter:
     datatype_metadata_extraction: false
     extract: true
-re_interpretation: true
-reverted_edit_tagging:
-  time_threshold_seconds: 2419200

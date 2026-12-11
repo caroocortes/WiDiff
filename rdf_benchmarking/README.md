@@ -16,7 +16,7 @@ The experiments were run in an HPC cluster with the following resources for both
 ## Prerequisites
 
 - Install all dependencies from the requirements.txt in the root repo.
-- Download data from [Wikidata changes for RDF vs RDB benchmark](https://doi.org/10.5281/zenodo.22207667) and put *data/* directory inside *wikidata-edit-history/rdf_benchmarking/*
+- Download data from [Wikidata changes for RDF vs RDB benchmark](https://doi.org/10.5281/zenodo.22207667) and put *data/* directory inside *WiDiff/rdf_benchmarking/*
 
 ## 1. Configure connection settings
 
@@ -51,7 +51,7 @@ cd postgresql
 bash pgdb.sh
 ```
 
-**NOTE:** Must create a server and the corresponding database where the data will be stored. Update **wikidata-edit-history/rdf_benchmarking/config/postgresql_db_config.json** accordingly
+**NOTE:** Must create a server and the corresponding database where the data will be stored. Update **WiDiff/rdf_benchmarking/config/postgresql_db_config.json** accordingly
 
 ## 3. Load into PostgreSQL
 

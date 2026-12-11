@@ -15,11 +15,8 @@ import os
 import pandas as pd
 import os
 import psutil
-import nltk
-from nltk.corpus import stopwords
-import unicodedata
 
-from parser_scripts.const import WIKIDATA_SERVICE_URL, DOWNLOAD_LINKS_FILE_PATH, WD_STRING_TYPES, WD_ENTITY_TYPES, ALL_DATATYPES, STOP_WORDS
+from parser_scripts.const import WIKIDATA_SERVICE_URL, DOWNLOAD_LINKS_FILE_PATH, WD_STRING_TYPES, WD_ENTITY_TYPES, ALL_DATATYPES
 
 def total_memory_usage():
     """Get total memory including all child processes in MB"""
@@ -147,17 +144,11 @@ def create_db_schema(set_up):
     
     change_extraction_filters = set_up['change_extraction_filters']
 
-    re_interpretation = set_up.get('re_interpretation', False)
-
     change_schema_file_path = f"{base_dir}/table_schemas/change_schema.sql"
-    updates_file_path = f"{base_dir}/table_schemas/updates_schema.sql"
     datatype_metadata_file_path = f"{base_dir}/table_schemas/datatype_metadata_schema.sql"
     
     with open(change_schema_file_path, "r", encoding="utf-8") as f:
         change_schema_template = f.read()
-
-    with open(updates_file_path, "r", encoding="utf-8") as f:
-        updates_file_template = f.read()
 
     with open(datatype_metadata_file_path, "r", encoding="utf-8") as f:
         datatype_metadata_schema_template = f.read()
@@ -165,11 +156,6 @@ def create_db_schema(set_up):
     base_query = change_schema_template.replace("{suffix}", "")
 
     filters_rest = change_extraction_filters.get('rest', {})
-    if re_interpretation:
-        # load schema for rest features
-        query_fe_rest = updates_file_template.replace("{suffix}", "")
-        base_query += "\n" + query_fe_rest
-
     if filters_rest.get('datatype_metadata_extraction', False):
         # load schema for datatype metadata
         query_dm = datatype_metadata_schema_template.replace("{suffix}", "")
@@ -183,11 +169,6 @@ def create_db_schema(set_up):
         # load schema for scholarly articles
         query_sa = change_schema_template.replace("{suffix}", "_sa")
         base_query += "\n" + query_sa
-
-        if re_interpretation:
-            # load feature extraction schema for scholarly articles
-            query_fe_sa = updates_file_template.replace("{suffix}", "_sa")
-            base_query += "\n" + query_fe_sa
 
         if filters_sa.get('datatype_metadata_extraction', False):
             # load schema for datatype metadata
@@ -203,11 +184,6 @@ def create_db_schema(set_up):
         query_ao = change_schema_template.replace("{suffix}", "_ao")
         base_query += "\n" + query_ao
 
-        if re_interpretation:
-            # load feature extraction schema for astronomical objects
-            query_fe_ao = updates_file_template.replace("{suffix}", "_ao")
-            base_query += "\n" + query_fe_ao
-
         if filters_ao.get('datatype_metadata_extraction', False):
             # load schema for datatype metadata
             query_dm_ao = datatype_metadata_schema_template.replace("{suffix}", "_ao")
@@ -221,11 +197,6 @@ def create_db_schema(set_up):
         # load schema for less
         query_less = change_schema_template.replace("{suffix}", "_less")
         base_query += "\n" + query_less
-
-        if re_interpretation:
-            # load feature extraction schema for less
-            query_fe_less = updates_file_template.replace("{suffix}", "_less")
-            base_query += "\n" + query_fe_less
 
         if filters_less.get('datatype_metadata_extraction', False):
             # load schema for datatype metadata
@@ -385,99 +356,3 @@ def query_to_df(conn, query):
                 return pd.DataFrame()
     except Exception as e:
         raise e
-    
-
-
-def generate_stopwords():
-    """
-    Generates a frozen set of English stopwords from NLTK and prints it in a format suitable for inclusion in code.
-    """
-    nltk.download("stopwords")
-
-    words = sorted(stopwords.words("english"))
-    print('SAVE TO const.py')
-    print(words)
-
-
-def has_adjacent_swap(old, new):
-    """
-        Check if two strings differ by an adjacent character swap
-        e.g. "tent" vs "tetn" -> return 1
-    """
-    if len(old) != len(new):
-        # different length -> there's a char addition or deletion
-        return 0
-    
-    diffs = []
-    for i in range(len(old)):
-        # get charactes that differ in order
-        if old[i] != new[i]:
-            diffs.append(i)
-        # old: caro old[2]=r old[3]=o
-        # new: caor new[2]=o new[3]=r
-        # diffs = [2,3]
-
-    if len(diffs) == 2:
-        i, j = diffs
-        # check the difference is adjacent (j = i+1) and swapped
-        if j == i + 1 and old[i] == new[j] and old[j] == new[i]:
-            return 1
-    return 0
-
-def strip_accents(text):
-    """'Varejão' -> 'Varejao', 'José' -> 'Jose'."""
-    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
-
-def plural_forms(word):
-    """Given a word assumed singular, return the set of forms it could
-    plausibly pluralize to for English rules:
-    - most nouns: +s                     (cat -> cats)
-    - ends in s/x/z/ch/sh: +es           (bus -> buses, box -> boxes)
-    - ends in consonant+y: y -> ies      (baby -> babies, city -> cities)
-    - ends in vowel+y: +s                (boy -> boys - covered by the +s rule above)
-    - ends in f: f -> ves                (leaf -> leaves)
-    - ends in fe: fe -> ves              (knife -> knives)
-
-    NOTE: there can be "wrong" cases like buss, but buses will also be there and we check if the other word
-    is in the set so it's ok
-    """
-
-    VOWELS = set("aeiou")
-    forms = {word + "s"}
-    if word.endswith(("s", "x", "z", "ch", "sh")):
-        forms.add(word + "es")
-    if len(word) > 1 and word[-1] == "y" and word[-2] not in VOWELS:
-        forms.add(word[:-1] + "ies")
-    if word.endswith("f"):
-        forms.add(word[:-1] + "ves")
-    if word.endswith("fe"):
-        forms.add(word[:-2] + "ves")
-    return forms
-
-def is_plural_pair(w1, w2):
-    """True if w1/w2 are the same word differing only by pluralization,
-    checked in both directions."""
-
-    if w1 == w2:
-        return False
-    return w2 in plural_forms(w1) or w1 in plural_forms(w2)
-
-def normalize_for_residual(text):
-    """Strips accents, case, and every non-alphanumeric character
-    (including whitespace) - used to compute a 'residual' edit
-    distance that isolates real content changes from pure
-    formatting noise (case/punctuation/whitespace/accents)."""
-
-    text = strip_accents(text).lower()
-    return ''.join(c for c in text if c.isalnum() or c.isspace())
-
-def strip_stopwords(value):
-    """Removes stopword tokens in place from the original string"""
-
-    STOPWORD_PATTERN = re.compile(
-        r'\b(' + '|'.join(re.escape(w) for w in STOP_WORDS) + r')\b',
-        re.IGNORECASE
-    )
-    new_value, n_subs = STOPWORD_PATTERN.subn('', value)
-    new_value = re.sub(r'\s+', ' ', new_value).strip()
-    return new_value, n_subs > 0

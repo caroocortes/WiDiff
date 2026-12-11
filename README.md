@@ -1,35 +1,42 @@
-# WiDiff - Change Extraction and Classification in Wikidata
+# WiDiff - Change Extraction in Wikidata
 
 This tool extracts changes (diff between revisions) of statement values, ranks, qualifiers, and references, from Wikidata's xml dumps and stores them in a relational DB. 
 
-### For change classification see `wikidata-edit-history/README_classification.md`.
-
 For a description of the change extraction, refer to our paper [WiDiff: Change Extraction and Exploration in Wikidata](https://arxiv.org/abs/2609.08508).
 
+```
+@misc{WiDiff2026,
+    title={{WiDiff: Extracting Changes from Wikidata's Edit History}}, 
+    author={{Cortés, Carolina and Ehrlinger, Lisa and Etcheverry, Lorena and Naumann, Felix}},
+    year={2026},
+    eprint={2609.08508},
+    archivePrefix={arXiv},
+    primaryClass={cs.DB},
+    url={https://arxiv.org/abs/2609.08508}, 
+}
+```
 
 This README is structured as follows:
 - [Change extraction](#change-extraction): change extraction prerequisites and configuration parameters.
 - [Running WiDiff](#running-widiff): explains how to run the extraction pipeline.
-- [Databse schema](#database-schema): database schema description and diagram (includes change schema and feature tables).
+- [Databse schema](#database-schema): database schema description and diagram.
 - [Run metrics](#run-metrics): describes how to compute processing metrics from output files. 
 
-**To reproduce the comparison of RDF and Relational DB storage go to *wikidata-edit-history/rdf_benchmarking/README.md*.**
+**To reproduce the comparison of RDF and Relational DB storage go to *WiDiff/rdf_benchmarking/README.md*.**
 
 ## Project structure
 ```bash
 ├── config/           # Configuration files
-├── auxiliary_data/           # Auxiliary datasets needed during parsing (subclassof_astronomical_objects.csv, subclassof_scholarly_articles.csv, transitive closure cache)
+├── auxiliary_data/           # Auxiliary datasets needed during parsing (subclassof_astronomical_objects.csv, subclassof_scholarly_articles.csv)
 ├── download_scripts/       # Script for downloading XML files + list of download links for the dump of 20250601
 ├── logs/       # Log folder with logs of change extraction
-├── classifiers/ # contains rule, ml and llm classifiers
 ├── parser_scripts/        # Core parsing classes 
 │   ├── file_parser.py              # Processes XML files, extracts pages
 │   ├── page_parser.py              # Processes a page (all edit history for an entity)
 │   ├── utils.py                    # Auxiliary methods 
 │   ├── const.py                    # Constants
 │   └── db_writer.py # in charge of storing changes in the DB
-├── table_schemas/        # stores .sql schema of DB
-└── wdtk/           # Files needed to extract extra data from a WD full dump (uses WD Toolkit)
+└── table_schemas/        # stores .sql schema of DB
 ```
 
 ## Change Extraction
@@ -93,7 +100,6 @@ Controls which entity types are extracted and processed. Each filter has the fol
 | Field | Description |
 |---|---|
 | *extract* | If *true*, changes for this entity type are extracted |
-| *feature_extraction* | If *true*, ML features for change classification are computed for this entity type |
 | *datatype_metadata_extraction* | If *true*, datatype metadata changes are extracted |
 
 Available filters:
@@ -102,16 +108,6 @@ Available filters:
 - **astronomical_objects_filter**: Entities classified as astronomical objects (Q6999)
 - **less_filter**: Entities with fewer than *threshold* changes — used to exclude low-activity entities. *threshold* can be set in *set_up.yml*
 - **rest`**: All remaining entities not matched by the above filters. This entities are extracted by default.
-
-#### `reverted_edit_tagging`
-Controls revert edit tagging during change extraction.
-
-| Parameter | Description |
-|---|---|
-| time_threshold_seconds | Maximum time window (in seconds) within which an edit can be considered reverted. Default is *2419200* (4 weeks) |
-
-#### `re_interpretation`
-If *true*, performs rule-based classification, tagging soft deletions, soft insertions, value updates (for updates between values of different data types), refinement/unrefinement/re-formatting/textual_change/property_value_update for time, quantity, globecoordinate, and text data types.
 
 ## Running WiDiff
 
@@ -197,7 +193,7 @@ ENTITY_TYPES = ['wikibase-item', 'wikibase-entityid', 'wikibase-property', 'wiki
 
 *Primary key:* revision_id
 
-**`value_change`** — stores changes to statement values, including creations, deletions, and updates. Each row records the old and new value, the action performed, and whether the edit was reverted or is itself a reversion. The `change_target` field distinguishes between changes to the main value, a qualifier, the rank, or datatype metadata.
+**`value_change`** — stores changes to statement values, including creations, deletions, and updates. Each row records the old and new value and the action performed. The `change_target` field distinguishes between changes to the main value, a qualifier, the rank, or datatype metadata.
 
 | Column | Description |
 |---|---|
@@ -210,12 +206,7 @@ ENTITY_TYPES = ['wikibase-item', 'wikibase-entityid', 'wikibase-property', 'wiki
 | new_datatype | New datatype of the property value |
 | action | Indicates the action performed: CREATE, UPDATE or DELETE |
 | timestamp | Timestamp of the revision |
-| label | Label of change classification. Can contain the values: soft_insertion, soft_deletion, statement_insertion, statement_deletion, refinement, unrefinement, re_formatting, textual_change, property_value_update |
 | entity_id | ID of the entity |
-| is_reverted | 1 if the edit is reverted, 0 otherwise |
-| reversion | 1 if the edit does a reversion, 0 otherwise |
-| reversion_timestamp | Timestamp of the edit that does the reversion. This column holds a value only if is_reverted = 1, otherwise it's NULL |
-| revision_id_reversion | revision_id of the edit that does the reversion. This column holds a value only if is_reverted = 1, otherwise it's NULL |
     
 *Primary key:* (revision_id, property_id, value_id)
 
@@ -236,7 +227,6 @@ ENTITY_TYPES = ['wikibase-item', 'wikibase-entityid', 'wikibase-property', 'wiki
 | new_datatype | New datatype of the property value |
 | action | Indicates the action performed: CREATE or DELETE |
 | timestamp | Timestamp of the revision |
-| label | Label of change classification. Can contain the values: qualifier_insertion, qualifier_deletion, soft_deletion |
 | entity_id | ID of the entity |
 
 *Primary key:* (revision_id, property_id, value_id, qual_property_id, value_hash)
@@ -261,7 +251,6 @@ ENTITY_TYPES = ['wikibase-item', 'wikibase-entityid', 'wikibase-property', 'wiki
 | new_datatype | New datatype of the property value |
 | action | Indicates the action performed: CREATE or DELETE |
 | timestamp | Timestamp of the revision |
-| label | Label of change classification. Can contain the values: reference_insertion, reference_deletion |
 | entity_id | ID of the entity |
 
 *Primary key:* (revision_id, property_id, value_id, ref_hash, ref_property_id, value_hash)
@@ -284,14 +273,13 @@ ENTITY_TYPES = ['wikibase-item', 'wikibase-entityid', 'wikibase-property', 'wiki
 | change_target | Name of datatype metadata (e.g. 'upperBound' for a quantity value) |
 | action | Indicates the action performed: CREATE or DELETE |
 | timestamp | Timestamp of the revision |
-| label | Label of change classification. Can contain the values: context_update |
 | entity_id | ID of the entity |
 
 *Primary key:* (revision_id, property_id, value_id, change_target)
 
 *Foreign key:* (revision_id) references revision(revision_id).
 
-**`entity_stats`** — one row per entity, aggregating counts of all change types, user types, reverted edits, and processing times. Useful for entity-level analysis without querying the full change tables.
+**`entity_stats`** — one row per entity, aggregating counts of all change types, user types, and processing times. Useful for entity-level analysis without querying the full change tables.
 
 | Column | Description |
 |---|---|
@@ -319,59 +307,11 @@ ENTITY_TYPES = ['wikibase-item', 'wikibase-entityid', 'wikibase-property', 'wiki
 | num_bot_edits | Number of bot edits | 
 | num_anonymous_edits | Number of anonymous edits |
 | num_human_edits | Number of human (registered user) edits |
-| num_reverted_edits | Number of reverted edit changes (CREATE, DELETE, UPDATE) | 
-| num_reversions | Number of reversion changes (CREATE, DELETE, UPDATE) | 
-| num_reverted_edits_create | Number of CREATE for reverted edit changes |
-| num_reverted_edits_delete | Number of DELETE for reverted edit changes |
-| num_reverted_edits_update | Number of UPDATE for reverted edit changes |
 | file_path | file name where the edit history of the entity is stored |
 | total_xml_parse_time_sec | Total time for reading the full page of the entity with all its edit history in seconds |
 | total_process_time_sec | Total time for processing the full edit history of the entity in seconds |
 | total_revision_diff_time_sec | Total time for calculating the diff between revisions in seconds |
 | num_revisions_timed | Number of revisions for which the time for calculating the diff with a consecutive revision was measured |
-| total_rev_edit_time_sec | Total time for reverted edit tagging |
-| total_feature_creation_sec | Total time for feature creation in secons |
-| num_feature_creations_timed | Number of feature creations calls for which the time was measured |
-| total_rule_based_classification_sec | Total time for rule_based_classification_sec |
-
-### Update Tables for Change Classification
-One update table for the data types text and entity: `updates_text`, `updates_entity`
-Each table stores the UPDATE changes that didn't get classified during rule-based classification, therefore, being classified with ML models.
-
-For entity changes, the table contains all entity UPDATEs since classification depends on label and description of the entities and this is not provided by the edit-history files (we only get the QIDs from the snapshots).
-
-**`updates_text`**
-| Column | Description |
-|---|---|
-| revision_id | ID of the revision |
-| property_id | ID of the property |
-| property_label | label of the property |
-| value_id | ID of the property value |
-| old_value | Old value of the property value |
-| new_value | New value of the property value |
-
-*Primary key:* (revision_id, property_id, value_id)
-
-*Foreign key:* (revision_id, property_id, value_id) references value_change(revision_id, property_id, value_id)
-
-**`updates_entity`**
-| Column | Description |
-|---|---|
-| revision_id | ID of the revision |
-| property_id | ID of the property |
-| property_label | label of the property |
-| value_id | ID of the property value |
-| old_value | Old value of the property value |
-| new_value | New value of the property value |
-
-| old_value_label | Label of the old_value |
-| new_value_label | Label of the new_value |
-| old_value_description | Description of the old_value |
-| new_value_description | Description of the new_value |
-
-*Primary key:* (revision_id, property_id, value_id)
-
-*Foreign key:* (revision_id, property_id, value_id) references value_change(revision_id, property_id, value_id)
 
 **Note:** All table names include a `{suffix}` placeholder, which is replaced at runtime for the different filters of entity types in `set_up.yml`. The values for this suffix can be: `_sa` (scholarly articles), `_ao` (astronomical objects), `_less` (entities with less than *threshold* value changes)
 
@@ -379,7 +319,7 @@ For entity changes, the table contains all entity UPDATEs since classification d
 
 ## Run metrics
 
-See *metrics.ipynb* in *wikidata-edit-history/logs* for run metrics of the change extraction.
+See *metrics.ipynb* in *WiDiff/logs* for run metrics of the change extraction.
 
 *run_results.csv* contains Elapsed time and MaxRSS for 100 files batch jobs ran to process the full June 2025 dump. 
 
@@ -395,23 +335,8 @@ select entity_id,entity_label,num_revisions,num_value_changes,first_revision_tim
 from entity_stats
 ```
 
-and add the csv to *wikidata-edit-history/analysis/scripts/data/entity_stats.csv*
+and add the csv to *WiDiff/analysis/scripts/data/entity_stats.csv*
 
-Then, run the method *plot_revision_value_change_distribution_over_time* in *wikidata-edit-history/analysis/scripts/plots.py*
+Then, run the method *plot_revision_value_change_distribution_over_time* in *WiDiff/analysis/scripts/plots.py*
 
 **NOTE:** This plots can also be reproduced for the other partitions (scholarly articles (_sa), astronomical objects (_ao), less than 10 value changes (_less)) by downloading the corresponding entity_stats_sa, entity_stats_ao, entity_stats_less.
-
-## Citation
-
-To cite this tool:
-```
-@misc{WiDiff2026,
-    title={{WiDiff: Extracting Changes from Wikidata's Edit History}}, 
-    author={{Cortés, Carolina and Ehrlinger, Lisa and Etcheverry, Lorena and Naumann, Felix}},
-    year={2026},
-    eprint={2609.08508},
-    archivePrefix={arXiv},
-    primaryClass={cs.DB},
-    url={https://arxiv.org/abs/2609.08508}, 
-}
-```

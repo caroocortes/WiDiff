@@ -8,7 +8,6 @@ import time
 from collections import defaultdict
 import gc
 
-from classifiers.rule.rule_based_classifier import RuleBasedClassifier
 from parser_scripts.utils import get_time_feature, id_to_int
 from parser_scripts.const import *
 
@@ -22,8 +21,6 @@ class PageParser():
             scholarly_article_types
         ):
         
-        self.rule_based_classifier = RuleBasedClassifier(set_up=set_up)
-
         # Change storage + metadata storage
         self.changes = []
         self.rank_changes = []
@@ -44,10 +41,6 @@ class PageParser():
         if self.extract_datatype_metadata_changes:
             self.datatype_metadata_changes = []
         
-        if self.set_up.get('re_interpretation', False):
-            self.updates_entity = []
-            self.updates_text = []
-
         self.language = self.set_up.get('change_extraction_processing', {}).get('language', 'en')
 
         self.current_revision_redirect = False
@@ -68,17 +61,8 @@ class PageParser():
 
         self.page_data = page_data # XML page for the entity
 
-        ######### TIME MEASUREMENT #########
-        self.total_feature_creation_sec = 0
-        self.num_feature_creations_timed = 0
-
-        self.total_rule_based_classification_sec = 0
-
         self.ASTRONOMICAL_OBJECT_TYPES = astronomical_object_types
         self.SCHOLARLY_ARTICLE_TYPES = scholarly_article_types
-
-        # FOR REVERTED EDIT TAGGING
-        self.changes_by_pv = defaultdict(list)  # (property, value, change_target) -> [changes]
 
         self.entity_stats = {
             'entity_id': None,
@@ -285,27 +269,6 @@ class PageParser():
             return UPDATE_PROPERTY_VALUE
 
     
-    def save_changes_for_remaining_classification(self, revision_id, property_id, value_id, old_value, new_value, new_datatype):
-        
-        base_cols = (
-            revision_id,
-            property_id,
-            value_id,
-            old_value,
-            new_value,
-        )
-        
-        if new_datatype in WD_STRING_TYPES:
-            self.updates_text.append(
-                base_cols
-            )
-
-        if new_datatype in WD_ENTITY_TYPES:
-            self.updates_entity.append(
-                base_cols + ('', '', '', '',)
-            )
-
-
     @staticmethod
     def serialize_value(value):
         if value is None:
@@ -328,113 +291,8 @@ class PageParser():
 
         change_target = change_target if change_target else ''
         
-        label = ''
-        branch = ''
-
-        st = time.perf_counter()
-        # Property value tagging
-        if self.set_up.get('re_interpretation', False) and change_target == '':
-            
-            # NOTE: the datatypes could be different but it could be a CREATE or DELETE
-            if new_datatype != old_datatype and action == 'UPDATE': 
-                label = 'property_value_update'
-
-            # If it's between somevalue / novale it's a property value update by default
-            if new_datatype == old_datatype and action == 'UPDATE' and new_datatype == 'unknown-values':
-                label = 'property_value_update'
-
-            if action == 'CREATE':
-                label = 'statement_insertion'
-
-            if action == 'DELETE':
-                label = 'statement_deletion'
-
-        # Soft insertion + deletion 
-        if self.set_up.get('re_interpretation', False) and change_target == 'rank' and action == 'UPDATE':
-            old_value_filt = old_value.replace('"', '') if old_value else ''
-            new_value_filt = new_value.replace('"', '') if new_value else ''
-
-            
-            if old_value_filt in ['normal', 'preferred'] and new_value_filt == 'deprecated':
-                label = 'soft_deletion'
-
-            if new_value_filt == 'preferred' and old_value_filt in ['deprecated','normal']:
-                label = 'soft_insertion'
-
-        self.total_rule_based_classification_sec += (time.perf_counter() - st)
-
         self.update_entity_stats(change_target, action)
 
-        # stores all changes (rank and value for reverted edits)
-        self.changes_by_pv[(property_id, value_id, change_target)].append({
-            'timestamp': timestamp,
-            'old_value': old_value,
-            'new_value': new_value,
-            'comment': self.revision_meta['comment'],
-            'change_target': change_target,
-            'revision_id': revision_id,
-            'action': action
-        })
-
-        if (self.set_up.get('re_interpretation', False)) and change_target == '' and action == 'UPDATE' and new_datatype == old_datatype:
-
-            if new_datatype == 'globecoordinate':  
-                st = time.perf_counter()
-                label_lat, branch_lat, label_long, branch_long = self.rule_based_classifier.classify_globecoordinate_changes(old_value, new_value)
-                et = time.perf_counter()
-                self.total_rule_based_classification_sec += (et - st)
-
-                label = ''
-                branch = ''
-                if label_lat != '':
-                    label += label_lat
-                    branch += branch_lat
-                if label_long != '':
-                    if label != '':
-                        label += ','
-                        branch += ','
-                    label += label_long
-                    branch += branch_long
-
-            if new_datatype == 'time':
-                st = time.perf_counter()
-                label, branch = self.rule_based_classifier.classify_time_changes(old_value, new_value)
-                et = time.perf_counter()
-                self.total_rule_based_classification_sec += (et - st)
-
-            if new_datatype == 'quantity':
-                st = time.perf_counter()
-                label, branch = self.rule_based_classifier.classify_quantity_changes(old_value, new_value)
-                et = time.perf_counter()
-                self.total_rule_based_classification_sec += (et - st)
-
-            if new_datatype in WD_STRING_TYPES:
-                st = time.perf_counter()
-                label = self.rule_based_classifier.classify_text_changes(old_value, new_value)
-                et = time.perf_counter()
-                self.total_rule_based_classification_sec += (et - st)
-
-                if label == '':
-                    self.save_changes_for_remaining_classification(
-                        revision_id,
-                        property_id,
-                        value_id,
-                        old_value,
-                        new_value,
-                        new_datatype
-                    )
-
-            if new_datatype in WD_ENTITY_TYPES:
-
-                self.save_changes_for_remaining_classification(
-                    revision_id,
-                    property_id,
-                    value_id,
-                    old_value,
-                    new_value,
-                    new_datatype
-                )
-            
         change = (
             revision_id, # 0
             property_id, # 1
@@ -446,9 +304,7 @@ class PageParser():
             change_target, # 7
             action, # 8
             timestamp, # 9
-            label, # 10
-            branch, # 11
-            entity_id # 12
+            entity_id # 10
         )
         
         self.changes.append(change)
@@ -464,10 +320,6 @@ class PageParser():
         action = change_type
         timestamp = self.revision_meta['timestamp']
 
-        label = ''
-        if self.set_up.get('re_interpretation', False) and action == 'UPDATE':
-            label = 'datatype_context_update'
-
         change = (
             self.revision_meta['revision_id'],
             property_id,
@@ -479,8 +331,7 @@ class PageParser():
             change_target if change_target else '', # can't be None since change_target is part of the key of the table
             action,
             timestamp,
-            self.revision_meta['entity_id'],
-            label
+            self.revision_meta['entity_id']
         )
 
         self.datatype_metadata_changes.append(change)
@@ -505,16 +356,6 @@ class PageParser():
         action = change_type
         timestamp = self.revision_meta['timestamp']
         
-        label = ''
-        # -- qualifiers adding end time
-        # -- P582 = end time
-        # -- P8554 = earliest end date - earliest date on which the statement could have begun to no longer be true
-        # -- P12506 = latest end date - latest date beyond which the statement could no longer be true
-        # -- end period (P3416)
-        if self.set_up.get('re_interpretation', False):
-            if action == 'CREATE' and qual_property_id in [582, 8554, 12506, 3416]:
-                label = 'soft_deletion'
-        
         change = (
             self.revision_meta['revision_id'],
             property_id,
@@ -527,8 +368,7 @@ class PageParser():
             new_datatype,
             action,
             timestamp,
-            self.revision_meta['entity_id'],
-            label
+            self.revision_meta['entity_id']
         )
 
         self.qualifier_changes.append(change)
@@ -544,13 +384,6 @@ class PageParser():
         action = change_type
         timestamp = self.revision_meta['timestamp']
 
-        label = ''
-        if self.set_up.get('re_interpretation', False):
-            if action == 'CREATE':
-                label = 'reference_insertion'
-            elif action == 'DELETE':
-                label = 'reference_deletion'
-
         change = (
             self.revision_meta['revision_id'],
             property_id,
@@ -564,8 +397,7 @@ class PageParser():
             new_datatype,
             action,
             timestamp,
-            self.revision_meta['entity_id'],
-            label
+            self.revision_meta['entity_id']
         )
 
         self.reference_changes.append(change)
@@ -1866,12 +1698,16 @@ class PageParser():
         end_time_parse = time.time()
 
         ## -------------------------------------------------- ##
-        # Tag reverted edits
+        # Split value and rank changes (they are stored in different tables)
         ## -------------------------------------------------- ##
-        t0 = time.time()
-        self.changes, self.rank_changes, self.entity_stats = self.rule_based_classifier.tag_reverted_edits(self.changes_by_pv, self.changes, self.entity_stats)
-        rev_edit_time = time.time() - t0
-        
+        all_changes = {}
+        for change in self.changes:
+            all_changes[(change[0], change[1], change[2], change[7])] = change # (revision_id, property_id, value_id, change_target)
+
+        # remove change_target, and for ranks also old_datatype and new_datatype
+        self.rank_changes = [c[:5] + c[8:] for key, c in all_changes.items() if key[3] == 'rank']
+        self.changes = [c[:7] + c[8:] for key, c in all_changes.items() if key[3] != 'rank']
+
         ## -------------------------------------------------- ##
         # Filter entities and send them to corresponding tables
         ## -------------------------------------------------- ##
@@ -1936,13 +1772,7 @@ class PageParser():
         
         self.entity_stats['file_id'] = self.file_id
 
-        self.entity_stats['total_rev_edit_time_sec'] = rev_edit_time
         
-        self.entity_stats['total_feature_creation_sec'] = self.total_feature_creation_sec
-        self.entity_stats['num_feature_creations_timed'] = self.num_feature_creations_timed
-
-        self.entity_stats['total_rule_based_classification_sec'] = self.total_rule_based_classification_sec
-
         result = {
             'revision': list(self.revision),
             'value_change': list(self.changes),
@@ -1950,15 +1780,11 @@ class PageParser():
             'qualifier_change': list(self.qualifier_changes),
             'reference_change': list(self.reference_changes),
             'datatype_metadata_change': list(self.datatype_metadata_changes) if self.extract_datatype_metadata_changes else [],
-            'updates_entity': list(self.updates_entity) if self.set_up.get('re_interpretation', False) else [],
-            'updates_text': list(self.updates_text) if self.set_up.get('re_interpretation', False) else [],
             'is_scholarly_article': is_scholarly_article,
             'is_astronomical_object': is_astronomical_object,
             'has_less_revisions': has_less_revisions,
             'entity_stats': [tuple(self.entity_stats.get(col) for col in ENTITY_STATS_COLS)]
         }
-
-        self.changes_by_pv.clear()
 
         self.changes.clear()
         self.rank_changes.clear()
@@ -1971,10 +1797,6 @@ class PageParser():
         if self.set_up.get('change_extraction_filters', {}).get('datatype_metadata_extraction', False):
             self.datatype_metadata_changes.clear()
 
-        if self.set_up.get('re_interpretation', False):
-            self.updates_entity.clear()
-            self.updates_text.clear()
-        
         del self.entity_stats
         del self.entity_data
 

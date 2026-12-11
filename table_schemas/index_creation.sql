@@ -1,9 +1,3 @@
-create index property_id_features_text_idx on features_text (property_id);
-create index property_id_features_globe_idx on features_globecoordinate (property_id);
-create index property_id_features_entity_idx on features_entity (property_id);
-create index property_id_features_quantity_idx on features_quantity (property_id);
-create index property_id_features_time_idx on features_time (property_id);
-
 create index entity_id_revision_idx on revision (entity_id);
 create index redirect_revision_idx on revision (redirect);
 create index file_path_revision_idx on revision (file_path);
@@ -15,8 +9,6 @@ create index change_target_value_change_idx on value_change (change_target);
 create index revision_id_value_change_idx on value_change (revision_id);
 create index action_value_change_idx on value_change (action);
 create index target_value_change_idx on value_change (target);
-create index not_reverted_value_change_idx on value_change (is_reverted, reversion)
-where is_reverted = 0 and reversion = 0;
 
 ALTER TABLE p279_entity_types
 ALTER COLUMN entity_numeric_id TYPE INT using entity_numeric_id::INT;
